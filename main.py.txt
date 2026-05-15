@@ -1,0 +1,21 @@
+from fastapi import FastAPI, Request
+import edge_tts
+import uuid
+import base64
+
+app = FastAPI()
+
+@app.post("/tts")
+async def generate_speech(request: Request):
+    data = await request.json()
+    text = data.get('text')
+    voice = data.get('voice', 'zh-CN-XiaoxiaoNeural')
+    rate = data.get('rate', '+0%')
+
+    communicate = edge_tts.Communicate(text, voice, rate=rate)
+    audio_file = f"/tmp/{uuid.uuid4()}.mp3"
+    await communicate.save(audio_file)
+
+    with open(audio_file, "rb") as f:
+        audio_base64 = base64.b64encode(f.read()).decode('utf-8')
+    return {"audio_base64": audio_base64}
